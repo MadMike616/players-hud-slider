@@ -72,3 +72,5 @@ lowend sprite solution used by this plugin.
 
 See [third-party notices](THIRD_PARTY_NOTICES.md) for SDK and dependency
 licenses.
+
+Release downloads contain the DLL and its checksum. The default TOML is created automatically; keep an existing TOML to preserve settings.

@@ -7,7 +7,7 @@
 | Plugin name | Players HUD Slider |
 | Plugin ID | players-hud-slider |
 | Release version | 1.1.18 |
-| Inventory updated | 2026-11-08 |
+| Inventory updated | 2026-11-27 |
 | Source revision | Based on 077134c8be4f9a84c09f74febd2900f2fd67eb3c; working tree modified for v1.1.18 |
 | D2R build(s) audited | D2R 3.3.93847 reference layout per README; not revalidated in-game for this inventory |
 | D2RLoader SDK / Plugin ABI | PluginSDK 0.4.0 / Plugin ABI 4 |
@@ -33,3 +33,5 @@ Inspected src/plugin.cpp, src/native_api.hpp, src/player_hud_slider.cpp, src/plu
 ## Audit notes
 
 Version 1.1.18 upgrades to PluginSDK 0.4.0 / ABI 4 and has no hook-site changes from v1.1.17. The README notes that v1.1.17 removed the separate exact-byte startup signature check. The patch still uses the SDK expected-byte PatchBytes contract. Source-only review; no in-game validation was performed for this inventory.
+
+2026-11-27 release packaging/documentation review: no hook-site changes; the published DLL is unchanged.
