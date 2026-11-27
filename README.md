@@ -28,6 +28,8 @@ On first launch, D2RLoader creates
 sizes can be adjusted there. If `state.json` has no usable `maxPlayers`, the
 plugin uses `state-max-fallback` from the TOML file.
 
+Download the DLL and `SHA256SUMS.txt` from the same release to verify the binary. Keep your existing TOML when updating to preserve HUD positions and settings.
+
 Do not enable this plugin alongside PlayerX Scaling Tweaks. Both plugins use
 the same native Offline Difficulty setting; a shared owner mutex prevents
 them from competing.
