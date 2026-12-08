@@ -3,8 +3,8 @@
 ## D2RLoader PluginSDK
 
 The SDK headers and CMake integration under `third_party/PluginSDK`
-are from the official D2RLoader PluginSDK 0.4.0, commit
-`0c9b99a032c88d6326f791b0b097eec80f943c4e`. The upstream MIT license and
+are from the official D2RLoader PluginSDK 0.5.0, commit
+`8d6bf3633554800f0f870d9ae84fc1935ce223a3`. The upstream MIT license and
 vendoring details are included in that directory.
 
 ## toml++

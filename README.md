@@ -1,6 +1,6 @@
 # Players HUD Slider
 
-Current release: **1.1.20**. Windows x64; **D2RLoader 1.4.1-beta / Plugin ABI 5**. Built with PluginSDK 0.4.0, pinned to `0c9b99a032c88d6326f791b0b097eec80f943c4e`. Existing native byte/layout validation remains enabled.
+Current release: **1.1.20**. Windows x64; **D2RLoader 1.4.1-beta / Plugin ABI 5**. Built with PluginSDK 0.5.0, pinned to `8d6bf3633554800f0f870d9ae84fc1935ce223a3`. Existing native byte/layout validation remains enabled.
 
 Players HUD Slider is a standalone D2RLoader plugin for changing the Offline
 `/players` setting from the HUD. Click its diamond button to open the slider,
@@ -40,7 +40,7 @@ them from competing.
 
 Build on Windows x64 with CMake 3.29+, Visual Studio 2022 or later, the Windows
 SDK, and PowerShell. The first CMake configure downloads toml++ v3.4.0. The
-D2RLoader PluginSDK 0.4.0 headers and CMake helpers are included under
+D2RLoader PluginSDK 0.5.0 headers and CMake helpers are included under
 `third_party/PluginSDK`, with the upstream license and provenance.
 
 ```powershell
@@ -80,7 +80,7 @@ Release downloads contain the DLL and its checksum. The default TOML is created 
 
 ## Testing update 1.1.19
 
-Runs the fast drag timer only while the slider is open and stops it on every close path. Built with the documented SDK 0.4.0 / Plugin ABI 5 interface. Native hook targets and expected-byte witnesses are unchanged. In-game verification is pending.
+Runs the fast drag timer only while the slider is open and stops it on every close path. Built with the documented SDK 0.5.0 / Plugin ABI 5 interface. Native hook targets and expected-byte witnesses are unchanged. In-game verification is pending.
 
 ## Optional redistribution credit
 

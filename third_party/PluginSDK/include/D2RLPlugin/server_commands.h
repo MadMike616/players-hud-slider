@@ -51,61 +51,106 @@ constexpr auto AllGameOpcodes() noexcept -> OpcodeMask {
 
 // The opcodes that have a published layout. The names in the comments are the
 // names that the game uses.
+inline constexpr uint8_t WarpXYOpcode      = 0x15; // SCMD_WARP_XY
 inline constexpr uint8_t CorrectPathOpcode = 0x2B; // SCMD_CORRECT_PATH
 inline constexpr uint8_t PlaySoundOpcode   = 0x2C; // SCMD_PLAY_SOUND
 
 // The largest number of points in a path correction.
 inline constexpr uint32_t MaxCorrectPathPoints = 50;
 
+// The bits of WarpXYCommand::flags. D2RLoader has not checked the other bits.
+inline constexpr uint8_t WarpXYRefreshLocalView = 0x01; // more camera and UI refresh work, when the unit is the local player
+inline constexpr uint8_t WarpXYMovePathTarget   = 0x02; // the target of the unit's path moves by the distance of the jump
+
 #pragma pack(push, 1)
 
-// One point of a path. x and y are tile positions.
+/// Holds one tile position that the host sends as part of a path correction.
+/// @origin game
+/// @since 0.4.0
 struct PathPoint {
-	uint16_t x; // 0x00
-	uint16_t y; // 0x02
+	/// The tile's X coordinate, at byte offset 0x00.
+	uint16_t x;
+	/// The tile's Y coordinate, at byte offset 0x02.
+	uint16_t y;
 };
 
-// 0x2B: the host corrects the path of the local player. The command always has 206
-// bytes.
-// - start: the first point of the path.
-// - pointCount: how many entries of `points` the path uses. The valid range is 0
-//   to 50 (MaxCorrectPathPoints). The byte can hold up to 255, so never read
-//   points[pointCount] before you check the count. D2RLoader drops a command with a
-//   count above 50, and the event then has the flag Dropped. A wrapper sees the
-//   command before D2RLoader checks the count.
-// Example: a path of 3 points has pointCount 3. The path uses points[0], points[1],
-// and points[2]. The end of the path is points[2].
+/// Tells the client to move a unit to a tile without walking. The game calls this a warp. The command has 11 bytes.
+///
+/// The client ignores the command if the unit is already on the destination tile.
+/// Example: unitType 1, unitId 0x2A, x 5120, y 5730, and flags 0 move that monster to tile (5120, 5730).
+/// @origin game
+/// @since 0.5.0
+struct WarpXYCommand {
+	/// WarpXYOpcode (0x15), at byte offset 0x00.
+	uint8_t  opcode;
+	/// The game unit type at byte offset 0x01. Zero is a player and 1 is a monster.
+	/// D2RLoader drops a type above 5 and sets the Dropped flag on the event.
+	uint8_t  unitType;
+	/// The game unit ID at byte offset 0x02. The client ignores the command when it finds no unit with this type and ID.
+	uint32_t unitId;
+	/// The destination tile's X coordinate, at byte offset 0x06.
+	uint16_t x;
+	/// The destination tile's Y coordinate, at byte offset 0x08.
+	uint16_t y;
+	/// The movement options at byte offset 0x0A. See WarpXYRefreshLocalView and WarpXYMovePathTarget.
+	uint8_t  flags;
+};
+
+/// Tells the client how to correct the local player's path. The command always has 206 bytes.
+///
+/// A wrapper sees the command before D2RLoader checks pointCount. Validate the count before reading points.
+/// Example: with pointCount 3, the path uses points[0] through points[2] and ends at points[2].
+/// @origin game
+/// @since 0.4.0
 struct CorrectPathCommand {
-	uint8_t   opcode;                       // 0x00
-	PathPoint start;                        // 0x01
-	uint8_t   pointCount;                   // 0x05
-	PathPoint points[MaxCorrectPathPoints]; // 0x06
+	/// CorrectPathOpcode (0x2B), at byte offset 0x00.
+	uint8_t   opcode;
+	/// The starting tile of the path, at byte offset 0x01.
+	PathPoint start;
+	/// The number of entries used in points, at byte offset 0x05. Valid counts are 0 to MaxCorrectPathPoints (50).
+	/// The byte can hold up to 255. D2RLoader drops a count above 50 and sets the Dropped flag on the event.
+	uint8_t   pointCount;
+	/// The path tiles start at byte offset 0x06. Only the first pointCount entries are used, after validation.
+	PathPoint points[MaxCorrectPathPoints];
 };
 
-// 0x2C: a unit plays a sound. The command has 8 bytes.
-// - unitType: the type of the unit that makes the sound. The value 0 is a player.
-// - unitId: the ID of that unit.
-// - soundId: the ID of the sound.
+/// Tells the client to play a sound from a unit. The command has 8 bytes.
+/// @origin game
+/// @since 0.4.0
 struct PlaySoundCommand {
-	uint8_t  opcode;   // 0x00
-	uint8_t  unitType; // 0x01
-	uint32_t unitId;   // 0x02
-	uint16_t soundId;  // 0x06
+	/// PlaySoundOpcode (0x2C), at byte offset 0x00.
+	uint8_t  opcode;
+	/// The game type of the unit that makes the sound, at byte offset 0x01. Zero is a player.
+	uint8_t  unitType;
+	/// The game unit ID of the source of the sound, at byte offset 0x02.
+	uint32_t unitId;
+	/// The game sound ID to play, at byte offset 0x06.
+	uint16_t soundId;
 };
 
 #pragma pack(pop)
 
 inline constexpr uint32_t PathPointSize          = static_cast<uint32_t>(sizeof(PathPoint));
+inline constexpr uint32_t WarpXYCommandSize      = static_cast<uint32_t>(sizeof(WarpXYCommand));
 inline constexpr uint32_t CorrectPathCommandSize = static_cast<uint32_t>(sizeof(CorrectPathCommand));
 inline constexpr uint32_t PlaySoundCommandSize   = static_cast<uint32_t>(sizeof(PlaySoundCommand));
 
 static_assert(std::is_standard_layout_v<PathPoint> && std::is_trivially_copyable_v<PathPoint>);
+static_assert(std::is_standard_layout_v<WarpXYCommand> && std::is_trivially_copyable_v<WarpXYCommand>);
 static_assert(std::is_standard_layout_v<CorrectPathCommand> && std::is_trivially_copyable_v<CorrectPathCommand>);
 static_assert(std::is_standard_layout_v<PlaySoundCommand> && std::is_trivially_copyable_v<PlaySoundCommand>);
 
 static_assert(offsetof(PathPoint, x) == 0x00);
 static_assert(offsetof(PathPoint, y) == 0x02);
 static_assert(sizeof(PathPoint) == 0x04);
+
+static_assert(offsetof(WarpXYCommand, opcode) == 0x00);
+static_assert(offsetof(WarpXYCommand, unitType) == 0x01);
+static_assert(offsetof(WarpXYCommand, unitId) == 0x02);
+static_assert(offsetof(WarpXYCommand, x) == 0x06);
+static_assert(offsetof(WarpXYCommand, y) == 0x08);
+static_assert(offsetof(WarpXYCommand, flags) == 0x0A);
+static_assert(sizeof(WarpXYCommand) == 0x0B);
 
 static_assert(offsetof(CorrectPathCommand, opcode) == 0x00);
 static_assert(offsetof(CorrectPathCommand, start) == 0x01);
@@ -121,6 +166,7 @@ static_assert(sizeof(PlaySoundCommand) == 0x08);
 
 static_assert(GameOpcodeCount == 0xAF);
 static_assert(MaxCorrectPathPoints == 50);
-static_assert(CorrectPathOpcode == 0x2B && PlaySoundOpcode == 0x2C);
+static_assert(WarpXYOpcode == 0x15 && CorrectPathOpcode == 0x2B && PlaySoundOpcode == 0x2C);
+static_assert(WarpXYRefreshLocalView == 0x01 && WarpXYMovePathTarget == 0x02);
 
 }

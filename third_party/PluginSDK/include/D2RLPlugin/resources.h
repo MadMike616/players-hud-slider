@@ -11,57 +11,103 @@ struct PluginContext;
 
 namespace Resources {
 
+/// Identifies a resource registration. D2RLoader assigns it when registration succeeds.
+///
+/// InvalidHandle does not identify a registration. Only the plugin instance that registered the resource can use
+/// its handle to inspect or remove the registration. D2RLoader removes the registration when that instance unloads.
+/// @origin d2rloader
+/// @since 0.2.0
 using RegistrationHandle = uint64_t;
 
 inline constexpr RegistrationHandle InvalidHandle = 0;
 
+/// Reports the outcome of a ResourceService call. D2RLoader returns one of these values.
+/// @origin d2rloader
+/// @since 0.2.0
 enum class Result : uint32_t {
+	/// D2RLoader completed the requested registration, removal, or metadata query.
 	Success         = 0,
+	/// A required argument is missing or an input fails validation.
 	InvalidArgument = 1,
+	/// The registration requests nonzero flags, which this version does not support.
 	Unsupported     = 2,
+	/// An internal error prevented D2RLoader from completing the operation.
 	Unavailable     = 3,
+	/// A conflicting owner or path, or a failed localization refresh, prevented registration.
 	Conflict        = 4,
+	/// No current registration has the specified handle.
 	NotFound        = 5,
+	/// A busy operation result. ResourceService does not currently return it.
 	Busy            = 6,
+	/// D2RLoader could not obtain access for the calling plugin.
 	OwnerInactive   = 7,
+	/// The registration belongs to a different plugin instance.
 	OwnerMismatch   = 8,
+	/// A stale handle result. ResourceService currently returns NotFound when a registration no longer exists.
 	StaleHandle     = 9,
+	/// D2RLoader could not access supplied memory or caught a structured exception during the call.
 	CallbackFault   = 10,
+	/// The resource would exceed the limit for one file or the total registered bytes for this plugin instance.
 	TooLarge        = 11,
 };
 
+/// Describes the lifetime of a resource registration. D2RLoader reports the state in RegistrationInfo.
+/// @origin d2rloader
+/// @since 0.2.0
 enum class RegistrationState : uint32_t {
+	/// No registration state is specified. A successful getRegistrationInfo does not report this value.
 	Unknown = 0,
+	/// The resource is registered but is not available for file lookup until D2RLoader activates its owner's resources.
+	/// A registration during the plugin load is staged until the load succeeds. A later registration is active at once.
 	Staged  = 1,
+	/// D2RLoader activated the registration. File lookups can now use it.
 	Active  = 2,
+	/// D2RLoader is closing the owner. File lookups cannot select this registration.
 	Closing = 3,
 };
 
-// Set structSize to ResourceRegistrationSize. path is a full normalized virtual
-// path beginning with "data/". Keep it in either the normal
-// ".../d2rloader/<plugin-id>/..." namespace or the panel-layout namespace
-// "data/global/ui/layouts/<plugin-id>/...". Forward slashes are separators.
-// D2RLoader copies path and bytes before registerResource returns, so the plugin
-// may release both input buffers after the call. In v1, paths use
-// printable ASCII and are limited to 512 characters. One resource is limited
-// to 64 MiB, and one plugin load may register at most 256 MiB. flags must be
-// zero in v1.
+/// Describes a file to register from memory. The plugin fills this structure before calling registerResource.
+///
+/// D2RLoader copies the path and file contents before registerResource returns. The plugin can then release both buffers.
+/// @origin d2rloader
+/// @since 0.2.0
 struct ResourceRegistration {
+	/// The size of this structure in bytes. Set it to ResourceRegistrationSize.
 	uint32_t    structSize;
+	/// Registration flags. Set this field to zero in version 1.
 	uint32_t    flags;
+	/// The full virtual path as a null-terminated string of at most 512 printable ASCII characters.
+	/// Start with data/. Use the plugin's d2rloader/<plugin-id>/ namespace or its layout namespace under
+	/// data/global/ui/layouts/, including controller variants. Use forward slashes as separators.
+	/// D2RLoader also converts backslashes to forward slashes and converts ASCII letters to lowercase.
+	/// Do not use empty, dot, or dot-dot segments, or colon, asterisk, question mark, double quote, less than,
+	/// greater than, or vertical bar characters.
 	const char* path;
+	/// The file contents. This pointer may be null only if byteCount is zero.
 	const void* bytes;
+	/// The number of bytes to copy. One resource can use at most 64 MiB. The current registrations of one plugin
+	/// instance can use at most 256 MiB in total.
 	uint64_t    byteCount;
 };
 
-// Set structSize to RegistrationInfoSize. This reports read-only metadata for a
-// registration owned by the calling plugin. D2RLoader owns the registration.
+/// Holds read-only metadata for one resource registration. D2RLoader fills it for the plugin that owns the handle.
+///
+/// D2RLoader owns the registration. Changing this copy does not change the registration.
+/// @origin d2rloader
+/// @since 0.2.0
 struct RegistrationInfo {
+	/// The size of this structure in bytes. Set it to RegistrationInfoSize before calling getRegistrationInfo.
+	/// D2RLoader replaces it with the size it supports. It writes no more than the input size.
 	uint32_t           structSize;
+	/// The reported registration flags. D2RLoader writes zero in version 1.
 	uint32_t           flags;
+	/// The handle that D2RLoader assigned when the plugin registered the resource.
 	RegistrationHandle handle;
+	/// The generation number that D2RLoader assigned to this load of the plugin.
 	uint64_t           ownerGeneration;
+	/// The number of stored bytes in the registered file.
 	uint64_t           byteCount;
+	/// The registration state when D2RLoader read the metadata.
 	RegistrationState  state;
 	uint32_t           reserved;
 };
@@ -115,10 +161,82 @@ struct ResourceService {
 	static constexpr ServiceId Id         = ServiceId::Resource;
 	static constexpr uint32_t  AbiVersion = 1;
 
-	uint32_t                         serviceSize;
-	uint32_t                         serviceVersion;
-	Resources::RegisterResourceFn    registerResource;
-	Resources::UnregisterResourceFn  unregisterResource;
+	uint32_t serviceSize;
+	uint32_t serviceVersion;
+
+	/// Registers a file from memory at a virtual path. D2RLoader copies the path and bytes before the call returns.
+	///
+	/// The path is null-terminated, has at most 512 printable ASCII characters, starts with data/, and uses forward
+	/// slashes. Put it under d2rloader/ followed by the plugin ID, or under the plugin's panel layout namespace in
+	/// data/global/ui/layouts/. Do not use empty, . or .. segments, or the characters colon, asterisk, question
+	/// mark, double quote, less than, greater than, or vertical bar.
+	///
+	/// A resource registered during plugin load starts as Staged. It becomes Active when D2RLoader commits
+	/// the plugin's resources. A new resource is immediately Active if the plugin already has an active
+	/// resource record. If the plugin finishes loading without a resource record, later registrations stay Staged.
+	///
+	/// An active registration takes the place of the same file in the plugin's companion MPQ, and the active mod
+	/// can still override it. D2RLoader removes the remaining registrations when the plugin unloads.
+	/// @param context The plugin context. It cannot be null.
+	/// @param registration The file description. It cannot be null. Set structSize to ResourceRegistrationSize
+	/// and flags to zero. byteCount is in bytes. bytes can be null only if byteCount is zero.
+	/// @param handle Receives the registration handle. It cannot be null.
+	/// @retval Success handle has the new registration handle.
+	/// @retval TooLarge The file exceeds 64 MiB, or the plugin would have more than 256 MiB registered at once.
+	/// @retval Conflict The path is already registered in the same load scope, the owner's resource record is closing
+	/// or conflicts with another record, or D2RLoader could not refresh the strings for an active registration.
+	/// @retval Unsupported registration.flags is not zero.
+	/// @retval InvalidArgument context, registration, handle, or registration.path is null, structSize is smaller
+	/// than ResourceRegistrationRequiredSize, or the path is invalid or outside the plugin's namespace.
+	/// @retval OwnerInactive D2RLoader could not acquire access to the plugin in its Loading or Active phase.
+	/// @retval Unavailable A C++ exception prevented the registration.
+	/// @retval CallbackFault bytes is null for a nonempty file, or D2RLoader caught a fault during the call,
+	/// for example while reading the input or writing the handle.
+	/// @side shared
+	/// @thread any
+	/// @when any
+	/// @since 0.2.0
+	Resources::RegisterResourceFn registerResource;
+
+	/// Removes a resource that the calling plugin registered. The handle is no longer valid after removal.
+	///
+	/// A plugin in the Faulted or Closing phase can also call it. The removal of an active string file also
+	/// refreshes the string tables. Success confirms the removal even if that refresh fails.
+	/// @param context The plugin context. It cannot be null.
+	/// @param handle The handle of the registration to remove. It must belong to this plugin load.
+	/// @retval Success D2RLoader removed the registration.
+	/// @retval NotFound No registration has this handle. This includes handles that D2RLoader already removed.
+	/// @retval OwnerMismatch The handle belongs to a different plugin load.
+	/// @retval InvalidArgument context is null or handle is InvalidHandle.
+	/// @retval OwnerInactive D2RLoader could not acquire access to the plugin for cleanup.
+	/// @retval Unavailable A C++ exception prevented the operation.
+	/// @retval CallbackFault D2RLoader caught a fault during the call.
+	/// @side shared
+	/// @thread any
+	/// @when any
+	/// @since 0.2.0
+	Resources::UnregisterResourceFn unregisterResource;
+
+	/// Reads the state and metadata of a registration owned by the calling plugin.
+	///
+	/// A plugin in the Faulted or Closing phase can also call it. The call writes at most the input structSize
+	/// bytes. On success, it sets structSize to RegistrationInfoSize.
+	/// @param context The plugin context. It cannot be null.
+	/// @param handle The handle of the registration to inspect. It must belong to this plugin load.
+	/// @param info Receives the metadata, including the size of the resource in bytes. It cannot be null.
+	/// Set structSize to RegistrationInfoSize before the call.
+	/// @retval Success info contains the registration metadata that fits in the specified size.
+	/// @retval NotFound No registration has this handle. This includes handles that D2RLoader already removed.
+	/// @retval OwnerMismatch The handle belongs to a different plugin load.
+	/// @retval InvalidArgument context or info is null, handle is InvalidHandle, or structSize is smaller
+	/// than RegistrationInfoRequiredSize.
+	/// @retval OwnerInactive D2RLoader could not acquire access to the plugin for cleanup.
+	/// @retval Unavailable A C++ exception prevented the operation.
+	/// @retval CallbackFault D2RLoader caught a fault during the call, for example while reading structSize or writing info.
+	/// @side shared
+	/// @thread any
+	/// @when any
+	/// @since 0.2.0
 	Resources::GetRegistrationInfoFn getRegistrationInfo;
 };
 
