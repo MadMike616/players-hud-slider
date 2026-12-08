@@ -43,3 +43,6 @@ x = 0
 y = 0
 width = 2
 height = 10
+
+[iht]
+exclude = false

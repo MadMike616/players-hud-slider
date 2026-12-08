@@ -59,7 +59,7 @@ constexpr D2RL::PluginInfo Info{
     .abiVersion = D2RL_PLUGIN_ABI_VERSION,
     .id = "players-hud-slider",
     .name = "Players HUD Slider",
-    .version = "1.1.18",
+    .version = "1.1.20",
     .author = "MadMike",
     .description = "In-game /players slider attached to the HUD.",
     .flags = D2RL::PluginFlags::Shared | D2RL::PluginFlags::NativeHooks,

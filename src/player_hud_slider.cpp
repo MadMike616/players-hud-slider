@@ -395,8 +395,7 @@ auto PlayerHudSlider::CreateInteractionTimer() noexcept -> bool {
     }
     (void)SetWindowLongPtrW(timerWindow_, GWLP_USERDATA,
         reinterpret_cast<LONG_PTR>(this));
-    if (SetTimer(timerWindow_, RefreshTimerId, 250, nullptr) == 0
-            || SetTimer(timerWindow_, NativeDragTimerId, 10, nullptr) == 0) {
+    if (SetTimer(timerWindow_, RefreshTimerId, 250, nullptr) == 0) {
         DestroyInteractionTimer();
         return false;
     }
@@ -404,6 +403,7 @@ auto PlayerHudSlider::CreateInteractionTimer() noexcept -> bool {
 }
 
 void PlayerHudSlider::DestroyInteractionTimer() noexcept {
+    dragTimerRunning_ = false;
     const HWND window = timerWindow_;
     if (window != nullptr && IsWindow(window)) {
         if (GetWindowThreadProcessId(window, nullptr) == GetCurrentThreadId()) {
@@ -419,19 +419,35 @@ void PlayerHudSlider::DestroyInteractionTimer() noexcept {
     hostWindow_ = nullptr;
 }
 
+auto PlayerHudSlider::SetDragPolling(bool enabled) noexcept -> bool {
+    if (enabled == dragTimerRunning_) return true;
+    if (!enabled) {
+        if (timerWindow_ != nullptr) (void)KillTimer(timerWindow_, NativeDragTimerId);
+        dragTimerRunning_ = false;
+        return true;
+    }
+    if (timerWindow_ == nullptr || !IsWindow(timerWindow_)
+            || SetTimer(timerWindow_, NativeDragTimerId, 10, nullptr) == 0) return false;
+    dragTimerRunning_ = true;
+    return true;
+}
+
 void PlayerHudSlider::ToggleSlider() noexcept {
     if (nativePanel_.IsOpen()) {
         nativePanel_.Close();
         sliderOpen_ = false;
         nativeDragActive_ = false;
+        (void)SetDragPolling(false);
     } else if (canApply_ != nullptr && canApply_()
             && prepare_ != nullptr && prepare_()
-            && nativePanel_.Open()) {
+            && nativePanel_.Open() && SetDragPolling(true)) {
         sliderOpen_ = true;
         selectedPlayers_ = std::clamp(
             currentPlayers_.load(std::memory_order_acquire), 1, maximumPlayers_);
         nativeDragActive_ = false;
     } else {
+        nativePanel_.Close();
+        (void)SetDragPolling(false);
         sliderOpen_ = false;
         nativeDragActive_ = false;
         if (context_ != nullptr) {
@@ -442,16 +458,18 @@ void PlayerHudSlider::ToggleSlider() noexcept {
 }
 
 void PlayerHudSlider::PollNativeSliderDrag() noexcept {
-    if (!sliderOpen_) return;
+    if (!sliderOpen_) { (void)SetDragPolling(false); return; }
     if (!nativePanel_.IsOpen()) {
         sliderOpen_ = false;
         nativeDragActive_ = false;
+        (void)SetDragPolling(false);
         return;
     }
     if (canApply_ == nullptr || !canApply_()) {
         nativePanel_.Close();
         sliderOpen_ = false;
         nativeDragActive_ = false;
+        (void)SetDragPolling(false);
         return;
     }
 
@@ -482,6 +500,7 @@ void PlayerHudSlider::PollNativeSliderDrag() noexcept {
     nativeDragActive_ = false;
     const auto chosen = std::clamp(selectedPlayers_, 1, maximumPlayers_);
     sliderOpen_ = false;
+    (void)SetDragPolling(false);
     if (apply_ == nullptr || !apply_(chosen)) {
         if (context_ != nullptr) {
             context_->LogWarn(
@@ -571,7 +590,10 @@ LRESULT CALLBACK PlayerHudSlider::WindowProc(
             else self->nativePanel_.HideHudButton();
         }
         self->sliderOpen_ = self->nativePanel_.IsOpen();
-        if (!self->sliderOpen_) self->nativeDragActive_ = false;
+        if (!self->sliderOpen_) {
+            self->nativeDragActive_ = false;
+            (void)self->SetDragPolling(false);
+        }
         return 0;
     }
     if (message == WM_TIMER && wParam == NativeDragTimerId) {

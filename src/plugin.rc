@@ -15,8 +15,8 @@ PLAYERS_HUD_NATIVE_MARKER_LOWEND_RESOURCE_ID RCDATA "../assets/native/native-mar
 PLAYERS_HUD_NATIVE_TOOLTIP_LOWEND_RESOURCE_ID RCDATA "../assets/native/native-tooltip.lowend.sprite"
 PLAYERS_HUD_NATIVE_BUTTON_LOWEND_RESOURCE_ID RCDATA "../assets/native/native-button.lowend.sprite"
 1 VERSIONINFO
-FILEVERSION 1,1,18,0
-PRODUCTVERSION 1,1,18,0
+FILEVERSION 1,1,20,0
+PRODUCTVERSION 1,1,20,0
 BEGIN
   BLOCK "StringFileInfo"
   BEGIN
@@ -24,11 +24,11 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "MadMike"
       VALUE "FileDescription", "In-game /players HUD slider for D2RLoader."
-      VALUE "FileVersion", "1.1.18"
+      VALUE "FileVersion", "1.1.20"
       VALUE "InternalName", "players-hud-slider"
       VALUE "OriginalFilename", "d2rl-players-hud-slider.dll"
       VALUE "ProductName", "Players HUD Slider"
-      VALUE "ProductVersion", "1.1.18"
+      VALUE "ProductVersion", "1.1.20"
     END
   END
   BLOCK "VarFileInfo"

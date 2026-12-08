@@ -1,5 +1,7 @@
 # Players HUD Slider
 
+Current release: **1.1.20**. Windows x64; **D2RLoader 1.4.1-beta / Plugin ABI 5**. Built with PluginSDK 0.4.0, pinned to `0c9b99a032c88d6326f791b0b097eec80f943c4e`. Existing native byte/layout validation remains enabled.
+
 Players HUD Slider is a standalone D2RLoader plugin for changing the Offline
 `/players` setting from the HUD. Click its diamond button to open the slider,
 drag to a player count, then release to apply the value and close the slider.
@@ -51,7 +53,7 @@ Release DLL is `build/d2rl-players-hud-slider.dll`.
 
 ## Compatibility
 
-The plugin targets D2RLoader Plugin ABI 4 and requires a loader with ABI 4
+The plugin targets D2RLoader Plugin ABI 5 and requires a loader with ABI 5
 support. It uses native addresses from the D2R 3.3.93847 reference layout.
 Version 1.1.17 removed the exact-byte startup signature check. Version 1.1.18
 adds lowend sprite resources while keeping the existing fixed addresses, so
@@ -74,3 +76,12 @@ See [third-party notices](THIRD_PARTY_NOTICES.md) for SDK and dependency
 licenses.
 
 Release downloads contain the DLL and its checksum. The default TOML is created automatically; keep an existing TOML to preserve settings.
+
+
+## Testing update 1.1.19
+
+Runs the fast drag timer only while the slider is open and stops it on every close path. Built with the documented SDK 0.4.0 / Plugin ABI 5 interface. Native hook targets and expected-byte witnesses are unchanged. In-game verification is pending.
+
+## Optional redistribution credit
+
+If you redistribute this plugin or a modified version, credit to **MadMike** in your README or release description is appreciated. This credit is optional under the MIT License and is not an additional license condition. MIT's copyright and license notice requirements still apply.

@@ -50,6 +50,7 @@ private:
     bool sessionReady_{};
     bool sliderOpen_{};
     bool nativeDragActive_{};
+    bool dragTimerRunning_{};
     std::int32_t selectedPlayers_{1};
     HWND hostWindow_{};
     HWND timerWindow_{};
@@ -68,6 +69,7 @@ private:
     void OnSessionEnded() noexcept;
     auto CreateInteractionTimer() noexcept -> bool;
     void DestroyInteractionTimer() noexcept;
+    auto SetDragPolling(bool enabled) noexcept -> bool;
     void ToggleSlider() noexcept;
     void PollNativeSliderDrag() noexcept;
     auto LogicalPoint(POINT screenPoint, POINT& output) const noexcept -> bool;
