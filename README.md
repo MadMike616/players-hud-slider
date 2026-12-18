@@ -13,13 +13,13 @@ and generated native `.sprite` resources are included. Lower-resolution
 sprite sidecar files are needed at runtime.
 
 The CMake configure step regenerates the standard native sprites from the PNG
-artwork. The lowend variants are included as source resources. The prebuilt
-DLL is in [`dist`](dist/), and the loader config template is in
-[`config`](config/).
+artwork. The lowend variants are included as source resources. Prebuilt
+DLLs and checksums are available from [GitHub Releases](https://github.com/MadMike616/players-hud-slider/releases).
+The maintained loader config template is in [`config`](config/).
 
 ## Install
 
-Copy `dist/d2rl-players-hud-slider.dll` to your D2RLoader mod's plugin folder:
+Download `d2rl-players-hud-slider.dll` from GitHub Releases and copy it to your D2RLoader mod's plugin folder:
 
 ```text
 mods/<mod>/d2rloader/plugins/d2rl-players-hud-slider.dll
@@ -59,8 +59,7 @@ Version 1.1.17 removed the exact-byte startup signature check. Version 1.1.18
 adds lowend sprite resources while keeping the existing fixed addresses, so
 other game layouts are not automatically supported.
 
-The v1.1.18 DLL SHA-256 is recorded in
-[`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt).
+The DLL SHA-256 is recorded in `SHA256SUMS.txt` on its matching GitHub Release.
 
 ## Assets
 
@@ -85,3 +84,7 @@ Runs the fast drag timer only while the slider is open and stops it on every clo
 ## Optional redistribution credit
 
 If you redistribute this plugin or a modified version, credit to **MadMike** in your README or release description is appreciated. This credit is optional under the MIT License and is not an additional license condition. MIT's copyright and license notice requirements still apply.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for release history.
